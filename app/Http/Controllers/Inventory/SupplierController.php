@@ -18,22 +18,22 @@ class SupplierController extends Controller
 
         if ($request->filled('search')) {
             $query->where(function ($q) use ($request) {
-                $q->where('name', 'like', '%' . $request->search . '%')
-                  ->orWhere('contact_name', 'like', '%' . $request->search . '%')
-                  ->orWhere('phone', 'like', '%' . $request->search . '%');
+                $q->where('name', 'like', '%'.$request->search.'%')
+                    ->orWhere('contact_name', 'like', '%'.$request->search.'%')
+                    ->orWhere('phone', 'like', '%'.$request->search.'%');
             });
         }
 
-        $suppliers = $query->get()->map(fn($s) => $this->format($s));
+        $suppliers = $query->get()->map(fn ($s) => $this->format($s));
 
-        $categories = InventoryCategory::orderBy('name')->get()->map(fn($c) => [
-            'id'   => $c->id,
+        $categories = InventoryCategory::orderBy('name')->get()->map(fn ($c) => [
+            'id' => $c->id,
             'name' => $c->name,
             'slug' => $c->slug,
         ]);
 
         return Inertia::render('inventory/suppliers', [
-            'suppliers'  => $suppliers,
+            'suppliers' => $suppliers,
             'categories' => $categories,
         ]);
     }
@@ -41,36 +41,39 @@ class SupplierController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'name'         => 'required|string|max:100',
+            'name' => 'required|string|max:100',
             'contact_name' => 'nullable|string|max:100',
-            'phone'        => 'required|string|max:20',
-            'address'      => 'nullable|string|max:255',
-            'category'     => 'required|string|max:50',
-            'notes'        => 'nullable|string|max:500',
+            'phone' => 'required|string|max:20',
+            'address' => 'nullable|string|max:255',
+            'category' => 'required|string|max:50',
+            'notes' => 'nullable|string|max:500',
         ]);
 
         Supplier::create($data);
+
         return back();
     }
 
     public function update(Request $request, Supplier $supplier): RedirectResponse
     {
         $data = $request->validate([
-            'name'         => 'required|string|max:100',
+            'name' => 'required|string|max:100',
             'contact_name' => 'nullable|string|max:100',
-            'phone'        => 'required|string|max:20',
-            'address'      => 'nullable|string|max:255',
-            'category'     => 'required|string|max:50',
-            'notes'        => 'nullable|string|max:500',
+            'phone' => 'required|string|max:20',
+            'address' => 'nullable|string|max:255',
+            'category' => 'required|string|max:50',
+            'notes' => 'nullable|string|max:500',
         ]);
 
         $supplier->update($data);
+
         return back();
     }
 
     public function destroy(Supplier $supplier): RedirectResponse
     {
         $supplier->delete();
+
         return back();
     }
 
@@ -79,15 +82,15 @@ class SupplierController extends Controller
         $cat = $s->category ? InventoryCategory::where('slug', $s->category)->first() : null;
 
         return [
-            'id'            => $s->id,
-            'name'          => $s->name,
-            'contact_name'  => $s->contact_name ?? '',
-            'phone'         => $s->phone ?? '',
-            'address'       => $s->address,
-            'category'      => $s->category,
+            'id' => $s->id,
+            'name' => $s->name,
+            'contact_name' => $s->contact_name ?? '',
+            'phone' => $s->phone ?? '',
+            'address' => $s->address,
+            'category' => $s->category,
             'category_name' => $cat?->name ?? $s->category,
-            'notes'         => $s->notes,
-            'created_at'    => $s->created_at->toDateString(),
+            'notes' => $s->notes,
+            'created_at' => $s->created_at->toDateString(),
         ];
     }
 }

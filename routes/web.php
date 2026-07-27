@@ -1,42 +1,34 @@
 <?php
 
 use App\Http\Controllers\AccountingController;
-use App\Http\Controllers\KioskController;
-use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\PermissionController;
-use App\Http\Controllers\RoleController;
-use App\Http\Controllers\UserController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ExpenseController;
-use App\Http\Controllers\FinanceController;
-use App\Http\Controllers\FloorController;
 use App\Http\Controllers\Inventory\InventoryDashboardController;
 use App\Http\Controllers\Inventory\InventoryItemController;
 use App\Http\Controllers\Inventory\PurchaseOrderController;
 use App\Http\Controllers\Inventory\StockTransactionController;
 use App\Http\Controllers\Inventory\SupplierController;
-use App\Http\Controllers\KitchenController;
-use App\Http\Controllers\MenuItemController;
-use App\Http\Controllers\OrderController;
-use App\Http\Controllers\PosController;
-use App\Http\Controllers\PublicMenuController;
-use App\Http\Controllers\ReportController;
+use App\Http\Controllers\PermissionController;
+use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SalaryController;
-use App\Http\Controllers\TableController;
+use App\Http\Controllers\UserController;
+use App\Services\InventoryService;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
-Route::redirect('/', '/login');
-
-// Public routes (no auth)
-Route::get('digital-menu', [PublicMenuController::class, 'index'])->name('digital-menu');
-Route::get('kiosk', [KioskController::class, 'index'])->name('kiosk.index');
-Route::post('kiosk/order', [KioskController::class, 'placeOrder'])->name('kiosk.order');
+Route::redirect('/', '/login')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
 
     // Dashboard — accessible to all authenticated users
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // ── Per-module route files (each owned by one Phase 1 agent) ──
+    require __DIR__.'/modules/invoices.php';   // Agent A: Invoices
+    require __DIR__.'/modules/clients.php';    // Agent B: Clients + Email
+    require __DIR__.'/modules/reports.php';    // Agent D: Reports
+    require __DIR__.'/modules/settings.php';   // Agent D: Business Settings
 
     // ── Users ──────────────────────────────────────────────────
     Route::middleware('permission:users.view')->group(function () {
@@ -57,62 +49,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('permissions', [PermissionController::class, 'index'])->name('permissions.index');
     });
 
-    // ── Tables & Floors ────────────────────────────────────────
-    Route::middleware('permission:tables.view')->group(function () {
-        Route::get('tables', [TableController::class, 'index'])->name('tables.index');
-        Route::post('tables', [TableController::class, 'store'])->middleware('permission:tables.create')->name('tables.store');
-        Route::patch('tables/{table}', [TableController::class, 'update'])->middleware('permission:tables.edit')->name('tables.update');
-        Route::delete('tables/{table}', [TableController::class, 'destroy'])->middleware('permission:tables.delete')->name('tables.destroy');
-        Route::get('tables/qr-codes', function () {
-            $tables = \App\Models\Table::with('floor')->orderBy('number')->get()->map(fn ($t) => [
-                'id'         => $t->id,
-                'number'     => $t->number,
-                'name'       => $t->name,
-                'capacity'   => $t->capacity,
-                'status'     => $t->status,
-                'floor_id'   => $t->floor_id,
-                'floor_name' => $t->floor?->name ?? '',
-            ]);
-            return \Inertia\Inertia::render('tables/qr-codes', ['tables' => $tables]);
-        })->name('tables.qr-codes');
-
-        Route::post('floors', [FloorController::class, 'store'])->middleware('permission:tables.create')->name('floors.store');
-        Route::patch('floors/{floor}', [FloorController::class, 'update'])->middleware('permission:tables.edit')->name('floors.update');
-        Route::delete('floors/{floor}', [FloorController::class, 'destroy'])->middleware('permission:tables.delete')->name('floors.destroy');
-    });
-
-    // ── Menu ───────────────────────────────────────────────────
-    Route::middleware('permission:menu.view')->group(function () {
-        Route::get('menu', [MenuItemController::class, 'index'])->name('menu.index');
-        Route::post('menu/items', [MenuItemController::class, 'store'])->middleware('permission:menu.create')->name('menu.items.store');
-        Route::patch('menu/items/{menuItem}', [MenuItemController::class, 'update'])->middleware('permission:menu.edit')->name('menu.items.update');
-        Route::delete('menu/items/{menuItem}', [MenuItemController::class, 'destroy'])->middleware('permission:menu.delete')->name('menu.items.destroy');
-        Route::patch('menu/items/{menuItem}/availability', [MenuItemController::class, 'toggleAvailability'])->middleware('permission:menu.edit')->name('menu.items.availability');
-
-        Route::get('menu/categories', [CategoryController::class, 'index'])->name('menu.categories');
-        Route::post('menu/categories', [CategoryController::class, 'store'])->middleware('permission:menu.create')->name('menu.categories.store');
-        Route::patch('menu/categories/{category}', [CategoryController::class, 'update'])->middleware('permission:menu.edit')->name('menu.categories.update');
-        Route::delete('menu/categories/{category}', [CategoryController::class, 'destroy'])->middleware('permission:menu.delete')->name('menu.categories.destroy');
-    });
-
-    // ── Kitchen ────────────────────────────────────────────────
-    Route::get('kitchen', [KitchenController::class, 'index'])->middleware('permission:kitchen.view')->name('kitchen.index');
-
-    // ── Orders ─────────────────────────────────────────────────
-    Route::middleware('permission:orders.view')->group(function () {
-        Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
-        Route::get('orders/create', [OrderController::class, 'create'])->middleware('permission:orders.create')->name('orders.create');
-        Route::post('orders', [OrderController::class, 'store'])->middleware('permission:orders.create')->name('orders.store');
-        Route::get('orders/active', [OrderController::class, 'active'])->name('orders.active');
-        Route::get('orders/{id}', [OrderController::class, 'show'])->name('orders.show');
-        Route::get('orders/{id}/edit', [OrderController::class, 'edit'])->middleware('permission:orders.edit')->name('orders.edit');
-        Route::patch('orders/{order}', [OrderController::class, 'update'])->middleware('permission:orders.edit')->name('orders.update');
-        Route::patch('orders/{order}/status', [OrderController::class, 'updateStatus'])->middleware('permission:orders.manage_status')->name('orders.status');
-        Route::patch('orders/{order}/pay', [OrderController::class, 'pay'])->middleware('permission:orders.manage_status')->name('orders.pay');
-        Route::post('orders/merge', [OrderController::class, 'merge'])->middleware('permission:orders.edit')->name('orders.merge');
-        Route::post('orders/{order}/cancel', [OrderController::class, 'cancel'])->middleware('permission:orders.manage_status')->name('orders.cancel');
-    });
-
     // ── Expenses ───────────────────────────────────────────────
     Route::middleware('permission:expenses.view')->group(function () {
         Route::get('expenses', [ExpenseController::class, 'index'])->name('expenses.index');
@@ -122,7 +58,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('expenses/{expense}', [ExpenseController::class, 'destroy'])->middleware('permission:expenses.delete')->name('expenses.destroy');
     });
 
-    // ── Employees ──────────────────────────────────────────────
+    // ── Employees (dormant — hidden from sidebar) ──────────────
     Route::middleware('permission:employees.view')->group(function () {
         Route::get('employees', [EmployeeController::class, 'index'])->name('employees.index');
         Route::post('employees', [EmployeeController::class, 'store'])->middleware('permission:employees.create')->name('employees.store');
@@ -131,7 +67,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('employees/{employee}/salary', [EmployeeController::class, 'salary'])->name('employees.salary');
     });
 
-    // ── Salaries ───────────────────────────────────────────────
+    // ── Salaries (dormant — hidden from sidebar) ───────────────
     Route::middleware('permission:salaries.view')->group(function () {
         Route::get('salaries', [SalaryController::class, 'index'])->name('salaries.index');
         Route::post('salaries', [SalaryController::class, 'store'])->middleware('permission:salaries.create')->name('salaries.store');
@@ -140,13 +76,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('salaries/{salary}/pay', [SalaryController::class, 'markAsPaid'])->middleware('permission:salaries.edit')->name('salaries.pay');
     });
 
-    // ── Accounting ─────────────────────────────────────────────
+    // ── Accounting (dormant — hidden from sidebar) ─────────────
     Route::middleware('permission:finance.view')->group(function () {
         Route::get('accounting', [AccountingController::class, 'index'])->name('accounting.index');
         Route::post('accounting/fund', [AccountingController::class, 'addFund'])->name('accounting.fund');
     });
 
-    // ── Inventory ──────────────────────────────────────────────
+    // ── Inventory (parts) ──────────────────────────────────────
     Route::middleware('permission:inventory.view')->group(function () {
         Route::get('inventory', [InventoryDashboardController::class, 'index'])->name('inventory.index');
 
@@ -161,8 +97,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('inventory/transactions', [StockTransactionController::class, 'store'])->middleware('permission:inventory.create')->name('inventory.transactions.store');
 
         Route::get('inventory/alerts', function () {
-            $alerts = \App\Services\InventoryService::getAlerts();
-            return \Inertia\Inertia::render('inventory/alerts', ['alerts' => $alerts]);
+            $alerts = InventoryService::getAlerts();
+
+            return Inertia::render('inventory/alerts', ['alerts' => $alerts]);
         })->name('inventory.alerts');
 
         Route::get('inventory/suppliers', [SupplierController::class, 'index'])->name('inventory.suppliers');
@@ -175,16 +112,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('inventory/purchase-orders/{purchaseOrder}', [PurchaseOrderController::class, 'update'])->middleware('permission:inventory.edit')->name('inventory.purchase-orders.update');
         Route::delete('inventory/purchase-orders/{purchaseOrder}', [PurchaseOrderController::class, 'destroy'])->middleware('permission:inventory.delete')->name('inventory.purchase-orders.destroy');
         Route::patch('inventory/purchase-orders/{purchaseOrder}/arrive', [PurchaseOrderController::class, 'markArrived'])->middleware('permission:inventory.edit')->name('inventory.purchase-orders.arrive');
-    });
-
-    // ── Reports & Finance ──────────────────────────────────────────
-    Route::get('reports', [ReportController::class, 'index'])->middleware('permission:reports.view')->name('reports.index');
-    Route::get('finance', [FinanceController::class, 'index'])->middleware('permission:finance.view')->name('finance.index');
-
-    // ── POS ────────────────────────────────────────────────────
-    Route::middleware('permission:orders.create')->group(function () {
-        Route::get('pos', [PosController::class, 'index'])->name('pos.index');
-        Route::post('pos/checkout', [PosController::class, 'checkout'])->name('pos.checkout');
     });
 });
 

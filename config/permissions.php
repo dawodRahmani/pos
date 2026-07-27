@@ -10,17 +10,17 @@
  */
 return [
     'groups' => [
-        'users'     => ['view', 'create', 'edit', 'delete'],
-        'orders'    => ['view', 'create', 'edit', 'manage_status'],
-        'menu'      => ['view', 'create', 'edit', 'delete'],
-        'tables'    => ['view', 'create', 'edit', 'delete'],
-        'kitchen'   => ['view'],
+        'users' => ['view', 'create', 'edit', 'delete'],
+        'orders' => ['view', 'create', 'edit', 'manage_status'],
+        'menu' => ['view', 'create', 'edit', 'delete'],
+        'tables' => ['view', 'create', 'edit', 'delete'],
+        'kitchen' => ['view'],
         'inventory' => ['view', 'create', 'edit', 'delete'],
-        'expenses'  => ['view', 'create', 'edit', 'delete'],
+        'expenses' => ['view', 'create', 'edit', 'delete'],
         'employees' => ['view', 'create', 'edit', 'delete'],
-        'salaries'  => ['view', 'create', 'edit', 'delete'],
-        'reports'   => ['view'],
-        'finance'   => ['view'],
-        'settings'  => ['manage'],
+        'salaries' => ['view', 'create', 'edit', 'delete'],
+        'reports' => ['view'],
+        'finance' => ['view'],
+        'settings' => ['manage'],
     ],
 ];

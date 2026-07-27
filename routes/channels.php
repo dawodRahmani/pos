@@ -7,7 +7,7 @@ Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
 });
 
 // Kitchen — any authenticated user can listen
-Broadcast::channel('kitchen', fn($user) => $user !== null);
+Broadcast::channel('kitchen', fn ($user) => $user !== null);
 
 // Restaurant — any authenticated user can listen
-Broadcast::channel('restaurant', fn($user) => $user !== null);
+Broadcast::channel('restaurant', fn ($user) => $user !== null);

@@ -35,23 +35,23 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        $logoPath = public_path('images/logo.png');
-        $logoUrl  = file_exists($logoPath)
-            ? asset('images/logo.png') . '?v=' . filemtime($logoPath)
-            : null;
+        $business = \App\Models\BusinessSetting::current();
+        $businessName = $business->business_name ?: config('app.name');
+        $logoUrl = $business->logo_url;
 
         $user = $request->user();
 
         return [
             ...parent::share($request),
-            'name' => config('app.name'),
+            'name' => $businessName,
+            'businessName' => $businessName,
             'auth' => [
                 'user' => $user,
                 'roles' => $user ? $user->getRoleNames()->toArray() : [],
                 'permissions' => $user ? $user->getAllPermissions()->pluck('name')->toArray() : [],
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
-            'logoUrl'     => $logoUrl,
+            'logoUrl' => $logoUrl,
         ];
     }
 }

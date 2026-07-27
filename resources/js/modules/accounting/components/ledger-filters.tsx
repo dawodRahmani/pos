@@ -24,6 +24,7 @@ export function LedgerFilters({ activeFilter, onFilterChange, search, onSearchCh
         expense:            t('accounting.expense'),
         salary:             t('accounting.salary'),
         inventory_purchase: t('accounting.inventoryPurchase'),
+        fund:               t('accounting.fund'),
     };
 
     const filterColors: Record<Filter, string> = {
@@ -32,6 +33,7 @@ export function LedgerFilters({ activeFilter, onFilterChange, search, onSearchCh
         expense:            'border-red-300 bg-red-50 text-red-700',
         salary:             'border-orange-300 bg-orange-50 text-orange-700',
         inventory_purchase: 'border-blue-300 bg-blue-50 text-blue-700',
+        fund:               'border-purple-300 bg-purple-50 text-purple-700',
     };
 
     return (

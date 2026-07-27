@@ -44,7 +44,7 @@ class RoleSeeder extends Seeder
 
         foreach ($rolePermissions as $roleName => $permissions) {
             $role = Role::firstOrCreate([
-                'name'       => $roleName,
+                'name' => $roleName,
                 'guard_name' => 'web',
             ]);
 

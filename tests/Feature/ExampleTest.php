@@ -11,8 +11,9 @@ class ExampleTest extends TestCase
 
     public function test_returns_a_successful_response()
     {
+        // The root path redirects unauthenticated visitors to the login screen.
         $response = $this->get(route('home'));
 
-        $response->assertOk();
+        $response->assertRedirect('/login');
     }
 }

@@ -18,17 +18,17 @@ class UserController extends Controller
             ->orderBy('name')
             ->get()
             ->map(fn ($u) => [
-                'id'                => $u->id,
-                'name'              => $u->name,
-                'email'             => $u->email,
+                'id' => $u->id,
+                'name' => $u->name,
+                'email' => $u->email,
                 'email_verified_at' => $u->email_verified_at?->toDateTimeString(),
-                'is_active'         => (bool) $u->is_active,
-                'roles'             => $u->roles->map(fn ($r) => [
-                    'id'   => $r->id,
+                'is_active' => (bool) $u->is_active,
+                'roles' => $u->roles->map(fn ($r) => [
+                    'id' => $r->id,
                     'name' => $r->name,
                 ])->values(),
-                'created_at'        => $u->created_at->toDateTimeString(),
-                'updated_at'        => $u->updated_at->toDateTimeString(),
+                'created_at' => $u->created_at->toDateTimeString(),
+                'updated_at' => $u->updated_at->toDateTimeString(),
             ]);
 
         $roles = Role::orderBy('name')
@@ -44,17 +44,17 @@ class UserController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'name'                  => ['required', 'string', 'max:255'],
-            'email'                 => ['required', 'email', 'unique:users,email'],
-            'password'              => ['required', 'string', 'min:8', 'confirmed'],
-            'role'                  => ['required', 'string', 'exists:roles,name'],
-            'is_active'             => ['boolean'],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'role' => ['required', 'string', 'exists:roles,name'],
+            'is_active' => ['boolean'],
         ]);
 
         $user = User::create([
-            'name'      => $data['name'],
-            'email'     => $data['email'],
-            'password'  => Hash::make($data['password']),
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']),
             'is_active' => $data['is_active'] ?? true,
         ]);
 
@@ -66,16 +66,16 @@ class UserController extends Controller
     public function update(Request $request, User $user): RedirectResponse
     {
         $data = $request->validate([
-            'name'      => ['required', 'string', 'max:255'],
-            'email'     => ['required', 'email', "unique:users,email,{$user->id}"],
-            'password'  => ['nullable', 'string', 'min:8', 'confirmed'],
-            'role'      => ['required', 'string', 'exists:roles,name'],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', "unique:users,email,{$user->id}"],
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'role' => ['required', 'string', 'exists:roles,name'],
             'is_active' => ['boolean'],
         ]);
 
         $updateData = [
-            'name'      => $data['name'],
-            'email'     => $data['email'],
+            'name' => $data['name'],
+            'email' => $data['email'],
             'is_active' => $data['is_active'] ?? $user->is_active,
         ];
 

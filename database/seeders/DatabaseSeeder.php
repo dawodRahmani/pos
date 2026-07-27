@@ -2,19 +2,16 @@
 
 namespace Database\Seeders;
 
-use App\Models\Category;
-use App\Models\Employee;
-use App\Models\Floor;
+use App\Models\BusinessSetting;
+use App\Models\Client;
+use App\Models\Expense;
 use App\Models\InventoryItem;
-use App\Models\MenuItem;
-use App\Models\Salary;
-use App\Models\Supplier;
-use App\Models\Table;
+use App\Models\Invoice;
+use App\Models\MailSetting;
+use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use Database\Seeders\PermissionSeeder;
-use Database\Seeders\RoleSeeder;
 
 class DatabaseSeeder extends Seeder
 {
@@ -33,144 +30,164 @@ class DatabaseSeeder extends Seeder
         );
         $admin->syncRoles(['admin']);
 
-        // ── Floors ──────────────────────────────────────────────
-        $floors = [
-            ['name' => 'طبقه اول',  'description' => 'سالن اصلی',   'color' => 'emerald', 'order' => 1],
-            ['name' => 'طبقه دوم',  'description' => 'سالن بالایی', 'color' => 'blue',    'order' => 2],
-            ['name' => 'تراس',      'description' => 'فضای باز',    'color' => 'amber',   'order' => 3],
-            ['name' => 'VIP',       'description' => 'اتاق خصوصی',  'color' => 'purple',  'order' => 4],
+        // ── Business + Mail settings (single-row) ────────────────
+        BusinessSetting::firstOrCreate([], [
+            'business_name' => 'Top Auto Repair',
+            'contact_number' => '(555) 010-2030',
+            'address' => '1200 Motorway Blvd, Springfield',
+            'default_tax_rate' => 8.25,
+            'invoice_prefix' => 'INV-',
+            'default_payment_terms' => 'Net 30',
+            'default_invoice_notes' => 'Thank you for your business.',
+        ]);
+
+        MailSetting::firstOrCreate([], [
+            'smtp_host' => '',
+            'smtp_port' => '587',
+            'smtp_encryption' => 'tls',
+            'from_name' => 'Top Auto Repair',
+            'from_email' => 'billing@topautorepair.test',
+        ]);
+
+        // ── Clients ─────────────────────────────────────────────
+        $clients = [
+            ['name' => 'Springfield Motors', 'contact_person' => 'John Carter', 'company' => 'Springfield Motors LLC', 'email' => 'john@springfieldmotors.test', 'phone' => '(555) 111-2200', 'address' => '45 Dealer Row', 'is_major_account' => true],
+            ['name' => 'Bay City Auto Group', 'contact_person' => 'Maria Lopez', 'company' => 'Bay City Auto', 'email' => 'maria@baycityauto.test', 'phone' => '(555) 333-4400', 'address' => '900 Harbor St', 'is_major_account' => true],
+            ['name' => 'Dan Wheeler', 'contact_person' => 'Dan Wheeler', 'company' => null, 'email' => 'dan.wheeler@example.test', 'phone' => '(555) 777-8899', 'address' => '12 Oak Lane', 'is_major_account' => false],
         ];
 
-        $createdFloors = [];
-        foreach ($floors as $floorData) {
-            $createdFloors[] = Floor::firstOrCreate(['name' => $floorData['name']], $floorData);
+        $createdClients = [];
+        foreach ($clients as $data) {
+            $createdClients[] = Client::firstOrCreate(['name' => $data['name']], $data);
         }
 
-        // ── Tables ──────────────────────────────────────────────
-        $tables = [
-            ['floor' => 'طبقه اول', 'number' => 1,  'capacity' => 4],
-            ['floor' => 'طبقه اول', 'number' => 2,  'capacity' => 4],
-            ['floor' => 'طبقه اول', 'number' => 3,  'capacity' => 6],
-            ['floor' => 'طبقه اول', 'number' => 4,  'capacity' => 4],
-            ['floor' => 'طبقه دوم', 'number' => 5,  'capacity' => 4],
-            ['floor' => 'طبقه دوم', 'number' => 6,  'capacity' => 6],
-            ['floor' => 'طبقه دوم', 'number' => 7,  'capacity' => 4],
-            ['floor' => 'تراس',     'number' => 8,  'capacity' => 4],
-            ['floor' => 'تراس',     'number' => 9,  'capacity' => 6],
-            ['floor' => 'VIP',      'number' => 10, 'capacity' => 8, 'name' => 'VIP 1'],
+        // ── Invoices + items + payments ─────────────────────────
+        $invoiceData = [
+            [
+                'client' => $createdClients[0],
+                'invoice_number' => 'INV-1001',
+                'invoice_date' => now()->subDays(20)->toDateString(),
+                'due_date' => now()->subDays(-10)->toDateString(),
+                'model_name' => '2021 Toyota Camry',
+                'vin' => '4T1B11HK1MU123456',
+                'plate' => 'ABC-1234',
+                'stock_number' => 'STK-8891',
+                'tax_rate' => 8.25,
+                'status' => 'paid',
+                'items' => [
+                    ['description' => 'Full detail & paint correction', 'qty' => 1, 'rate' => 450],
+                    ['description' => 'Ceramic coating', 'qty' => 1, 'rate' => 700],
+                ],
+                'paid' => true,
+            ],
+            [
+                'client' => $createdClients[1],
+                'invoice_number' => 'INV-1002',
+                'invoice_date' => now()->subDays(8)->toDateString(),
+                'due_date' => now()->addDays(22)->toDateString(),
+                'model_name' => '2019 Ford F-150',
+                'vin' => '1FTFW1E5XKFA98765',
+                'plate' => 'TRK-9090',
+                'stock_number' => 'STK-4412',
+                'tax_rate' => 8.25,
+                'status' => 'pending',
+                'items' => [
+                    ['description' => 'Headlight restoration', 'qty' => 2, 'rate' => 60],
+                    ['description' => 'Interior shampoo', 'qty' => 1, 'rate' => 180],
+                ],
+                'paid' => false,
+            ],
+            [
+                'client' => $createdClients[2],
+                'invoice_number' => 'INV-1003',
+                'invoice_date' => now()->subDays(45)->toDateString(),
+                'due_date' => now()->subDays(15)->toDateString(),
+                'model_name' => '2016 Honda Civic',
+                'vin' => '19XFC2F59GE045678',
+                'plate' => 'CIV-2016',
+                'stock_number' => 'STK-1177',
+                'tax_rate' => 8.25,
+                'status' => 'overdue',
+                'items' => [
+                    ['description' => 'Dent removal', 'qty' => 3, 'rate' => 90],
+                ],
+                'paid' => false,
+            ],
         ];
 
-        $floorMap = Floor::pluck('id', 'name');
-        foreach ($tables as $tableData) {
-            $floorId = $floorMap[$tableData['floor']];
-            Table::firstOrCreate(
-                ['number' => $tableData['number']],
+        foreach ($invoiceData as $data) {
+            $subtotal = collect($data['items'])->sum(fn ($i) => $i['qty'] * $i['rate']);
+            $taxAmount = round($subtotal * ($data['tax_rate'] / 100), 2);
+            $total = $subtotal + $taxAmount;
+
+            $invoice = Invoice::firstOrCreate(
+                ['invoice_number' => $data['invoice_number']],
                 [
-                    'floor_id' => $floorId,
-                    'capacity' => $tableData['capacity'],
-                    'name'     => $tableData['name'] ?? null,
-                    'status'   => 'available',
+                    'client_id' => $data['client']->id,
+                    'client_name' => $data['client']->name,
+                    'invoice_date' => $data['invoice_date'],
+                    'due_date' => $data['due_date'],
+                    'model_name' => $data['model_name'],
+                    'vin' => $data['vin'],
+                    'plate' => $data['plate'],
+                    'stock_number' => $data['stock_number'],
+                    'subtotal' => $subtotal,
+                    'tax_rate' => $data['tax_rate'],
+                    'tax_amount' => $taxAmount,
+                    'total' => $total,
+                    'notes' => 'Thank you for your business.',
+                    'status' => $data['status'],
                 ],
             );
+
+            if ($invoice->items()->count() === 0) {
+                foreach ($data['items'] as $item) {
+                    $invoice->items()->create([
+                        'description' => $item['description'],
+                        'qty' => $item['qty'],
+                        'rate' => $item['rate'],
+                        'amount' => $item['qty'] * $item['rate'],
+                    ]);
+                }
+            }
+
+            if ($data['paid'] && $invoice->payments()->count() === 0) {
+                Payment::create([
+                    'invoice_id' => $invoice->id,
+                    'amount' => $total,
+                    'paid_at' => now()->subDays(15),
+                    'method' => 'card',
+                ]);
+            }
         }
 
-        // ── Categories ──────────────────────────────────────────
-        $categories = [
-            ['name' => 'پیش غذا',   'sort_order' => 1],
-            ['name' => 'غذای اصلی', 'sort_order' => 2],
-            ['name' => 'نوشیدنی',   'sort_order' => 3],
-            ['name' => 'دسر',       'sort_order' => 4],
+        // ── Inventory (parts) ───────────────────────────────────
+        $parts = [
+            ['name' => 'Ceramic Coating 50ml', 'description' => 'Premium ceramic coating', 'quantity' => 24, 'min_quantity' => 5, 'price' => 120, 'location' => 'Shelf A1'],
+            ['name' => 'Microfiber Towels (pack)', 'description' => 'Pack of 12 towels', 'quantity' => 60, 'min_quantity' => 15, 'price' => 18, 'location' => 'Shelf B2'],
+            ['name' => 'Clay Bar Kit', 'description' => 'Paint decontamination kit', 'quantity' => 3, 'min_quantity' => 5, 'price' => 25, 'location' => 'Shelf B3'],
+            ['name' => 'Polishing Compound 1L', 'description' => 'Cutting compound', 'quantity' => 10, 'min_quantity' => 4, 'price' => 40, 'location' => 'Shelf A2'],
+            ['name' => 'Headlight Restoration Kit', 'description' => 'Full restoration kit', 'quantity' => 8, 'min_quantity' => 3, 'price' => 35, 'location' => 'Shelf C1'],
         ];
 
-        foreach ($categories as $cat) {
-            Category::firstOrCreate(['name' => $cat['name']], $cat);
-        }
-
-        $catMap = Category::pluck('id', 'name');
-
-        // ── Menu Items ──────────────────────────────────────────
-        $items = [
-            // پیش غذا
-            ['category' => 'پیش غذا',   'name' => 'بولانی',        'price' => 100, 'sort_order' => 1],
-            ['category' => 'پیش غذا',   'name' => 'سلاطه',         'price' => 80,  'sort_order' => 2],
-            ['category' => 'پیش غذا',   'name' => 'آش',            'price' => 120, 'sort_order' => 3, 'is_available' => false],
-            // غذای اصلی
-            ['category' => 'غذای اصلی', 'name' => 'کابلی پلو',     'price' => 300, 'sort_order' => 1],
-            ['category' => 'غذای اصلی', 'name' => 'چلو کباب',      'price' => 350, 'sort_order' => 2],
-            ['category' => 'غذای اصلی', 'name' => 'مرغ کبابی',     'price' => 400, 'sort_order' => 3],
-            ['category' => 'غذای اصلی', 'name' => 'قابلی ازبکی',   'price' => 280, 'sort_order' => 4],
-            // نوشیدنی
-            ['category' => 'نوشیدنی',   'name' => 'چای سبز',       'price' => 50,  'sort_order' => 1],
-            ['category' => 'نوشیدنی',   'name' => 'چای سیاه',      'price' => 50,  'sort_order' => 2],
-            ['category' => 'نوشیدنی',   'name' => 'دوغ',           'price' => 60,  'sort_order' => 3],
-            // دسر
-            ['category' => 'دسر',       'name' => 'فرنی',          'price' => 100, 'sort_order' => 1],
-            ['category' => 'دسر',       'name' => 'شیر یخ',        'price' => 120, 'sort_order' => 2],
-        ];
-
-        foreach ($items as $item) {
-            MenuItem::firstOrCreate(
-                ['name' => $item['name'], 'category_id' => $catMap[$item['category']]],
-                [
-                    'category_id'  => $catMap[$item['category']],
-                    'price'        => $item['price'],
-                    'sort_order'   => $item['sort_order'],
-                    'is_available' => $item['is_available'] ?? true,
-                ],
-            );
-        }
-
-        // ── Employees ───────────────────────────────────────────
-        $employees = [
-            ['name' => 'احمد رحمانی',  'role' => 'manager',  'phone' => '0700000001', 'hire_date' => '2023-01-01', 'base_salary' => 15000],
-            ['name' => 'علی محمدی',    'role' => 'waiter',   'phone' => '0700000002', 'hire_date' => '2023-03-15', 'base_salary' => 8000],
-            ['name' => 'فاطمه کریمی',  'role' => 'waiter',   'phone' => '0700000003', 'hire_date' => '2023-06-01', 'base_salary' => 8000],
-            ['name' => 'محمد حسینی',   'role' => 'chef',     'phone' => '0700000004', 'hire_date' => '2022-11-01', 'base_salary' => 12000],
-            ['name' => 'زهرا نوری',    'role' => 'cashier',  'phone' => '0700000005', 'hire_date' => '2024-01-10', 'base_salary' => 9000],
-        ];
-
-        foreach ($employees as $emp) {
-            Employee::firstOrCreate(
-                ['phone' => $emp['phone']],
-                array_merge($emp, ['is_active' => true]),
-            );
-        }
-
-        // ── Suppliers ───────────────────────────────────────────
-        $supplierData = [
-            ['name' => 'شرکت غلات کابل',    'contact_name' => 'حسین احمدی',   'phone' => '0700111001', 'category' => 'grains',     'address' => 'کابل، مارکت شیرپور'],
-            ['name' => 'قصابی برادران نوری', 'contact_name' => 'علی نوری',     'phone' => '0700111002', 'category' => 'meat',       'address' => 'کابل، چهراهی قمبر'],
-            ['name' => 'بازار سبزیجات مرکزی','contact_name' => 'محمد رضایی',   'phone' => '0700111003', 'category' => 'vegetables', 'address' => 'کابل، مارکت پل سرخ'],
-            ['name' => 'شرکت لبنیات افغان',  'contact_name' => 'زهرا کریمی',   'phone' => '0700111004', 'category' => 'dairy',      'address' => 'کابل، کارته سه'],
-        ];
-
-        foreach ($supplierData as $sup) {
-            Supplier::firstOrCreate(['phone' => $sup['phone']], $sup);
-        }
-
-        // ── Inventory Items ─────────────────────────────────────
-        $inventoryData = [
-            ['name' => 'برنج',        'unit' => 'kg',    'cost_per_unit' => 120, 'current_stock' => 45, 'min_stock_level' => 20, 'category' => 'grains'],
-            ['name' => 'روغن',        'unit' => 'liter', 'cost_per_unit' => 250, 'current_stock' => 8,  'min_stock_level' => 10, 'category' => 'oils'],
-            ['name' => 'گوشت گاو',   'unit' => 'kg',    'cost_per_unit' => 550, 'current_stock' => 12, 'min_stock_level' => 15, 'category' => 'meat'],
-            ['name' => 'گوشت مرغ',   'unit' => 'kg',    'cost_per_unit' => 350, 'current_stock' => 18, 'min_stock_level' => 10, 'category' => 'meat'],
-            ['name' => 'آرد',         'unit' => 'kg',    'cost_per_unit' => 80,  'current_stock' => 30, 'min_stock_level' => 25, 'category' => 'grains'],
-            ['name' => 'پیاز',        'unit' => 'kg',    'cost_per_unit' => 40,  'current_stock' => 25, 'min_stock_level' => 15, 'category' => 'vegetables'],
-            ['name' => 'بادنجان رومی','unit' => 'kg',    'cost_per_unit' => 60,  'current_stock' => 10, 'min_stock_level' => 8,  'category' => 'vegetables'],
-            ['name' => 'مرچ',         'unit' => 'kg',    'cost_per_unit' => 100, 'current_stock' => 3,  'min_stock_level' => 5,  'category' => 'spices'],
-            ['name' => 'زردچوبه',     'unit' => 'kg',    'cost_per_unit' => 300, 'current_stock' => 2,  'min_stock_level' => 3,  'category' => 'spices'],
-            ['name' => 'نمک',         'unit' => 'kg',    'cost_per_unit' => 25,  'current_stock' => 15, 'min_stock_level' => 5,  'category' => 'spices'],
-            ['name' => 'چای سبز',    'unit' => 'kg',    'cost_per_unit' => 400, 'current_stock' => 5,  'min_stock_level' => 3,  'category' => 'beverages'],
-            ['name' => 'چای سیاه',   'unit' => 'kg',    'cost_per_unit' => 350, 'current_stock' => 4,  'min_stock_level' => 3,  'category' => 'beverages'],
-            ['name' => 'شکر',         'unit' => 'kg',    'cost_per_unit' => 90,  'current_stock' => 20, 'min_stock_level' => 10, 'category' => 'grains'],
-            ['name' => 'دوغ',         'unit' => 'liter', 'cost_per_unit' => 60,  'current_stock' => 2,  'min_stock_level' => 10, 'category' => 'beverages'],
-            ['name' => 'کچالو',       'unit' => 'kg',    'cost_per_unit' => 35,  'current_stock' => 40, 'min_stock_level' => 20, 'category' => 'vegetables'],
-        ];
-
-        foreach ($inventoryData as $inv) {
+        foreach ($parts as $part) {
             InventoryItem::firstOrCreate(
-                ['name' => $inv['name']],
-                array_merge($inv, ['is_active' => true]),
+                ['name' => $part['name']],
+                array_merge($part, ['is_active' => true]),
+            );
+        }
+
+        // ── Expenses ────────────────────────────────────────────
+        $expenses = [
+            ['category' => 'supplies', 'description' => 'Detailing supplies restock', 'amount' => 640, 'date' => now()->subDays(12)->toDateString(), 'vendor' => 'ProDetail Supply Co', 'invoice_ref' => 'PD-5521'],
+            ['category' => 'rent', 'description' => 'Shop rent', 'amount' => 2500, 'date' => now()->startOfMonth()->toDateString(), 'vendor' => 'Springfield Properties', 'invoice_ref' => null],
+            ['category' => 'electricity', 'description' => 'Utility bill', 'amount' => 320, 'date' => now()->subDays(5)->toDateString(), 'vendor' => 'City Power', 'invoice_ref' => 'CP-99812'],
+        ];
+
+        foreach ($expenses as $expense) {
+            Expense::firstOrCreate(
+                ['description' => $expense['description'], 'date' => $expense['date']],
+                array_merge($expense, ['created_by' => $admin->id]),
             );
         }
     }

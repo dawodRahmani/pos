@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Employee;
+use App\Models\LedgerEntry;
 use App\Models\Salary;
 use App\Services\LedgerService;
 use Illuminate\Http\RedirectResponse;
@@ -25,39 +26,39 @@ class SalaryController extends Controller
         $defaultMonth = $months->first() ?? '';
         $month = $request->get('month', $defaultMonth);
 
-        $employees = Employee::orderBy('name')->get()->map(fn($e) => [
-            'id'          => $e->id,
-            'name'        => $e->name,
-            'role'        => $e->role,
-            'is_active'   => $e->is_active,
+        $employees = Employee::orderBy('name')->get()->map(fn ($e) => [
+            'id' => $e->id,
+            'name' => $e->name,
+            'role' => $e->role,
+            'is_active' => $e->is_active,
             'base_salary' => $e->base_salary,
         ]);
 
         $salaries = Salary::with('employee')
             ->where('month', $month)
             ->get()
-            ->map(fn($s) => $this->format($s));
+            ->map(fn ($s) => $this->format($s));
 
         return Inertia::render('salaries/index', [
-            'employees'     => $employees,
-            'salaries'      => $salaries,
+            'employees' => $employees,
+            'salaries' => $salaries,
             'selectedMonth' => $month,
-            'months'        => $months,
+            'months' => $months,
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'employee_id'  => 'required|exists:employees,id',
-            'month'        => 'required|string|size:7',
-            'base_amount'  => 'required|integer|min:0',
-            'bonuses'      => 'nullable|integer|min:0',
-            'deductions'   => 'nullable|integer|min:0',
-            'amount'       => 'required|integer|min:0',
-            'status'       => 'required|in:paid,pending,partial',
+            'employee_id' => 'required|exists:employees,id',
+            'month' => 'required|string|size:7',
+            'base_amount' => 'required|integer|min:0',
+            'bonuses' => 'nullable|integer|min:0',
+            'deductions' => 'nullable|integer|min:0',
+            'amount' => 'required|integer|min:0',
+            'status' => 'required|in:paid,pending,partial',
             'payment_date' => 'nullable|date',
-            'notes'        => 'nullable|string|max:500',
+            'notes' => 'nullable|string|max:500',
         ]);
 
         $salary = Salary::create($data);
@@ -74,15 +75,15 @@ class SalaryController extends Controller
         $wasNotPaid = $salary->status !== 'paid';
 
         $data = $request->validate([
-            'employee_id'  => 'required|exists:employees,id',
-            'month'        => 'required|string|size:7',
-            'base_amount'  => 'required|integer|min:0',
-            'bonuses'      => 'nullable|integer|min:0',
-            'deductions'   => 'nullable|integer|min:0',
-            'amount'       => 'required|integer|min:0',
-            'status'       => 'required|in:paid,pending,partial',
+            'employee_id' => 'required|exists:employees,id',
+            'month' => 'required|string|size:7',
+            'base_amount' => 'required|integer|min:0',
+            'bonuses' => 'nullable|integer|min:0',
+            'deductions' => 'nullable|integer|min:0',
+            'amount' => 'required|integer|min:0',
+            'status' => 'required|in:paid,pending,partial',
             'payment_date' => 'nullable|date',
-            'notes'        => 'nullable|string|max:500',
+            'notes' => 'nullable|string|max:500',
         ]);
 
         $salary->update($data);
@@ -97,8 +98,9 @@ class SalaryController extends Controller
 
     public function destroy(Salary $salary): RedirectResponse
     {
-        \App\Models\LedgerEntry::where('reference', 'SAL-' . $salary->id)->delete();
+        LedgerEntry::where('reference', 'SAL-'.$salary->id)->delete();
         $salary->delete();
+
         return back();
     }
 
@@ -109,7 +111,7 @@ class SalaryController extends Controller
         }
 
         $salary->update([
-            'status'       => 'paid',
+            'status' => 'paid',
             'payment_date' => now()->toDateString(),
         ]);
 
@@ -122,8 +124,8 @@ class SalaryController extends Controller
     {
         LedgerService::record(
             type: 'salary',
-            reference: 'SAL-' . $salary->id,
-            description: 'معاش ' . ($salary->employee->name ?? '') . ' — ' . $salary->month,
+            reference: 'SAL-'.$salary->id,
+            description: 'معاش '.($salary->employee->name ?? '').' — '.$salary->month,
             amount: $salary->amount,
             direction: 'out',
             category: 'salary',
@@ -133,17 +135,17 @@ class SalaryController extends Controller
     private function format(Salary $s): array
     {
         return [
-            'id'            => $s->id,
-            'employee_id'   => $s->employee_id,
+            'id' => $s->id,
+            'employee_id' => $s->employee_id,
             'employee_name' => $s->employee->name ?? '',
-            'month'         => $s->month,
-            'base_amount'   => $s->base_amount,
-            'bonuses'       => $s->bonuses,
-            'deductions'    => $s->deductions,
-            'amount'        => $s->amount,
-            'status'        => $s->status,
-            'payment_date'  => $s->payment_date?->toDateString(),
-            'notes'         => $s->notes,
+            'month' => $s->month,
+            'base_amount' => $s->base_amount,
+            'bonuses' => $s->bonuses,
+            'deductions' => $s->deductions,
+            'amount' => $s->amount,
+            'status' => $s->status,
+            'payment_date' => $s->payment_date?->toDateString(),
+            'notes' => $s->notes,
         ];
     }
 }

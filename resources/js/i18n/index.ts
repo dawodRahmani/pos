@@ -4,8 +4,8 @@ import da from './locales/da/translation.json';
 import en from './locales/en/translation.json';
 
 const savedLanguage = typeof window !== 'undefined'
-    ? localStorage.getItem('language') || 'da'
-    : 'da';
+    ? localStorage.getItem('language') || 'en'
+    : 'en';
 
 i18n.use(initReactI18next).init({
     resources: {
@@ -13,7 +13,7 @@ i18n.use(initReactI18next).init({
         en: { translation: en },
     },
     lng: savedLanguage,
-    fallbackLng: 'da',
+    fallbackLng: 'en',
     interpolation: {
         escapeValue: false,
     },

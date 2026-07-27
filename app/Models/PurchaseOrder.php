@@ -14,9 +14,9 @@ class PurchaseOrder extends Model
     ];
 
     protected $casts = [
-        'order_date'       => 'date',
+        'order_date' => 'date',
         'expected_delivery' => 'date',
-        'arrived_date'     => 'date',
+        'arrived_date' => 'date',
     ];
 
     public function supplier(): BelongsTo

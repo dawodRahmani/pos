@@ -18,13 +18,13 @@ class LedgerService
         ?string $category = null,
     ): LedgerEntry {
         return LedgerEntry::create([
-            'date'        => now()->toDateString(),
-            'type'        => $type,
-            'reference'   => $reference,
+            'date' => now()->toDateString(),
+            'type' => $type,
+            'reference' => $reference,
             'description' => $description,
-            'amount'      => $amount,
-            'direction'   => $direction,
-            'category'    => $category,
+            'amount' => $amount,
+            'direction' => $direction,
+            'category' => $category,
         ]);
     }
 }

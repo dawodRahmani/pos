@@ -16,7 +16,7 @@ configureEcho({
     forceTLS: true,
 });
 
-const appName = 'رستورانت برتر';
+const appName = 'Repair Shop';
 
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),

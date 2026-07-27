@@ -14,11 +14,11 @@ class PermissionController extends Controller
             ->orderBy('name')
             ->get()
             ->map(fn ($p) => [
-                'id'         => $p->id,
-                'name'       => $p->name,
-                'group'      => explode('.', $p->name)[0],
-                'roles'      => $p->roles->map(fn ($r) => [
-                    'id'   => $r->id,
+                'id' => $p->id,
+                'name' => $p->name,
+                'group' => explode('.', $p->name)[0],
+                'roles' => $p->roles->map(fn ($r) => [
+                    'id' => $r->id,
                     'name' => $r->name,
                 ])->values(),
                 'created_at' => $p->created_at->toDateTimeString(),

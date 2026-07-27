@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Inventory;
 
 use App\Http\Controllers\Controller;
+use App\Models\InventoryCategory;
 use App\Models\InventoryItem;
-use App\Models\StockTransaction;
-use App\Services\InventoryService;
+use App\Models\Supplier;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -13,51 +13,40 @@ class InventoryDashboardController extends Controller
 {
     public function index(): Response
     {
-        $alerts = InventoryService::getAlerts();
-
-        $recentTransactions = StockTransaction::with('item', 'creator')
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->limit(8)
+        $items = InventoryItem::with(['partCategory', 'supplier'])
+            ->where('is_active', true)
+            ->orderBy('name')
             ->get()
-            ->map(fn($t) => [
-                'id'                  => $t->id,
-                'inventory_item_id'   => $t->inventory_item_id,
-                'inventory_item_name' => $t->item?->name ?? '—',
-                'type'                => $t->type,
-                'quantity'            => (float) $t->quantity,
-                'unit'                => $t->unit,
-                'cost_per_unit'       => $t->cost_per_unit,
-                'total_cost'          => $t->total_cost,
-                'notes'               => $t->notes,
-                'created_by_name'     => $t->creator?->name ?? '—',
-                'created_at'          => $t->created_at->toDateString(),
+            ->map(fn (InventoryItem $i) => [
+                'id' => $i->id,
+                'name' => $i->name,
+                'description' => $i->description,
+                'category_id' => $i->category_id,
+                'category_name' => $i->partCategory?->name,
+                'quantity' => (float) $i->quantity,
+                'min_quantity' => (float) $i->min_quantity,
+                'price' => (float) $i->price,
+                'supplier_id' => $i->supplier_id,
+                'supplier_name' => $i->supplier?->name,
+                'location' => $i->location,
+                'notes' => $i->notes,
+                'low_stock' => (float) $i->quantity <= (float) $i->min_quantity,
             ]);
 
-        // Stats — only active items
-        $activeItems = InventoryItem::where('is_active', true)->get();
-        $totalItems = $activeItems->count();
-        $totalValue = (int) $activeItems->sum(fn($i) => $i->current_stock * $i->cost_per_unit);
+        $categories = InventoryCategory::orderBy('name')->get()->map(fn ($c) => [
+            'id' => $c->id,
+            'name' => $c->name,
+        ]);
 
-        // Aggregate from DB directly (no loading all rows)
-        $totalPurchases = (int) StockTransaction::where('type', 'stock_in')
-            ->whereNotNull('total_cost')
-            ->sum('total_cost');
-        $totalWasteLoss = (int) StockTransaction::where('type', 'waste')
-            ->get()
-            ->sum(fn($t) => abs($t->quantity) * ($t->cost_per_unit ?? 0));
+        $suppliers = Supplier::orderBy('name')->get()->map(fn ($s) => [
+            'id' => $s->id,
+            'name' => $s->name,
+        ]);
 
         return Inertia::render('inventory/index', [
-            'alerts'             => $alerts,
-            'recentTransactions' => $recentTransactions,
-            'stats'              => [
-                'totalItems'     => $totalItems,
-                'totalValue'     => $totalValue,
-                'totalPurchases' => $totalPurchases,
-                'totalWasteLoss' => $totalWasteLoss,
-                'lowStockCount'  => $alerts->count(),
-                'criticalCount'  => $alerts->where('severity', 'critical')->count(),
-            ],
+            'items' => $items,
+            'categories' => $categories,
+            'suppliers' => $suppliers,
         ]);
     }
 }

@@ -9,6 +9,7 @@ class Expense extends Model
 {
     protected $fillable = [
         'expense_category_id', 'category', 'description', 'amount', 'date', 'notes', 'created_by',
+        'vendor', 'invoice_ref',
     ];
 
     protected $casts = [

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
+import type { FormDataConvertible } from '@inertiajs/core';
 import { useTranslation } from 'react-i18next';
 import { Plus } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
@@ -48,7 +49,7 @@ export default function PurchaseOrdersPage() {
     }
 
     function handleFormSubmit(data: PurchaseOrderFormData) {
-        router.post('/inventory/purchase-orders', data as unknown as Record<string, unknown>, {
+        router.post('/inventory/purchase-orders', data as unknown as Record<string, FormDataConvertible>, {
             onSuccess: () => setFormOpen(false),
         });
     }

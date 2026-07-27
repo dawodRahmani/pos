@@ -1,4 +1,4 @@
-export type InventoryUnitSlugSlug = 'kg' | 'liter' | 'piece' | 'box' | 'bag' | string;
+export type InventoryUnitSlug = 'kg' | 'liter' | 'piece' | 'box' | 'bag' | string;
 
 export type TransactionType = 'stock_in' | 'stock_out' | 'waste' | 'adjustment';
 
@@ -8,7 +8,7 @@ export interface InventoryCategoryItem {
     slug: string;
 }
 
-export interface InventoryUnitSlugItem {
+export interface InventoryUnitItem {
     id: number;
     name: string;
     slug: string;

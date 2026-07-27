@@ -14,7 +14,7 @@ class PermissionSeeder extends Seeder
         foreach ($groups as $group => $actions) {
             foreach ($actions as $action) {
                 Permission::firstOrCreate([
-                    'name'       => "{$group}.{$action}",
+                    'name' => "{$group}.{$action}",
                     'guard_name' => 'web',
                 ]);
             }

@@ -18,28 +18,28 @@ class RoleController extends Controller
             ->orderBy('name')
             ->get()
             ->map(fn ($r) => [
-                'id'          => $r->id,
-                'name'        => $r->name,
+                'id' => $r->id,
+                'name' => $r->name,
                 'permissions' => $r->permissions->map(fn ($p) => [
-                    'id'    => $p->id,
-                    'name'  => $p->name,
+                    'id' => $p->id,
+                    'name' => $p->name,
                     'group' => explode('.', $p->name)[0],
                 ])->values(),
                 'users_count' => $r->users_count,
-                'created_at'  => $r->created_at->toDateTimeString(),
-                'updated_at'  => $r->updated_at->toDateTimeString(),
+                'created_at' => $r->created_at->toDateTimeString(),
+                'updated_at' => $r->updated_at->toDateTimeString(),
             ]);
 
         $allPermissions = Permission::orderBy('name')
             ->get()
             ->map(fn ($p) => [
-                'id'    => $p->id,
-                'name'  => $p->name,
+                'id' => $p->id,
+                'name' => $p->name,
                 'group' => explode('.', $p->name)[0],
             ]);
 
         return Inertia::render('roles/index', [
-            'roles'          => $roles,
+            'roles' => $roles,
             'allPermissions' => $allPermissions,
         ]);
     }
@@ -84,7 +84,7 @@ class RoleController extends Controller
     public function syncPermissions(Request $request, Role $role): RedirectResponse
     {
         $data = $request->validate([
-            'permissions'   => ['required', 'array'],
+            'permissions' => ['required', 'array'],
             'permissions.*' => ['integer', 'exists:permissions,id'],
         ]);
 

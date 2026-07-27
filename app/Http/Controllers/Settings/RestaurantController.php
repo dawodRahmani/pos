@@ -52,7 +52,7 @@ class RestaurantController extends Controller
     private function currentLogoUrl(): ?string
     {
         return file_exists($this->logoPath)
-            ? asset('images/logo.png') . '?v=' . filemtime($this->logoPath)
+            ? asset('images/logo.png').'?v='.filemtime($this->logoPath)
             : null;
     }
 }
