@@ -19,14 +19,8 @@ export default function AppLogoIcon({
         >
             <defs>
                 <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#4f46e5" />
-                    <stop offset="50%" stopColor="#6366f1" />
-                    <stop offset="100%" stopColor="#818cf8" />
-                </linearGradient>
-                <linearGradient id="logoGradDark" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#6366f1" />
-                    <stop offset="60%" stopColor="#818cf8" />
-                    <stop offset="100%" stopColor="#a5b4fc" />
+                    <stop offset="0%" stopColor="#34d399" />
+                    <stop offset="100%" stopColor="#059669" />
                 </linearGradient>
             </defs>
 
@@ -36,60 +30,21 @@ export default function AppLogoIcon({
                 y="8"
                 width="184"
                 height="184"
-                rx="44"
+                rx="48"
                 fill="url(#logoGrad)"
             />
 
-            {/* Inner subtle border */}
-            <rect
-                x="16"
-                y="16"
-                width="168"
-                height="168"
-                rx="38"
+            {/* Wrench glyph (scaled/translated lucide "wrench" path) */}
+            <g
+                transform="translate(50 50) scale(4.17)"
                 fill="none"
-                stroke="rgba(255,255,255,0.2)"
-                strokeWidth="1.5"
-            />
-
-            {/* Letter T */}
-            <text
-                x="66"
-                y="135"
-                fontFamily="'Segoe UI', Arial, sans-serif"
-                fontWeight="800"
-                fontSize="100"
-                fill="white"
-                textAnchor="middle"
-                letterSpacing="-4"
+                stroke="white"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
             >
-                T
-            </text>
-
-            {/* Letter R */}
-            <text
-                x="138"
-                y="135"
-                fontFamily="'Segoe UI', Arial, sans-serif"
-                fontWeight="800"
-                fontSize="100"
-                fill="rgba(255,255,255,0.85)"
-                textAnchor="middle"
-                letterSpacing="-4"
-            >
-                R
-            </text>
-
-            {/* Small red diamond accent */}
-            <rect
-                x="94"
-                y="148"
-                width="12"
-                height="12"
-                rx="2"
-                fill="#f59e0b"
-                transform="rotate(45 100 154)"
-            />
+                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+            </g>
         </svg>
     );
 }

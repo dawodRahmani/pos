@@ -25,6 +25,9 @@
 </head>
 <body>
     <div class="header">
+        @if($business->logoAbsolutePath())
+            <img src="{{ $business->logoAbsolutePath() }}" alt="logo" style="max-height:48px; margin-bottom:6px;">
+        @endif
         <div class="biz-name">{{ $business->business_name ?: 'Repair Shop' }}</div>
         <div class="biz-meta">
             @if($business->address){{ $business->address }}@endif

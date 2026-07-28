@@ -6,23 +6,65 @@ use App\Models\BusinessSetting;
 use App\Models\Client;
 use App\Models\Invoice;
 use App\Models\MailSetting;
+use App\Models\User;
 use App\Services\MailConfigurator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Spatie\Permission\Models\Role;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SettingsController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $user = $request->user();
+        $canManageUsers = (bool) $user?->can('users.view');
+
         return Inertia::render('settings/index', [
             'business' => BusinessSetting::current(),
             'mail' => MailSetting::current(),
+            'canManageUsers' => $canManageUsers,
+            'canManageSettings' => (bool) $user?->can('settings.manage'),
+            'users' => $canManageUsers ? $this->usersList() : [],
+            'roles' => $canManageUsers ? $this->rolesList() : [],
         ]);
+    }
+
+    /**
+     * Users list for the Settings → Users tab (same shape as UserController@index).
+     */
+    private function usersList(): \Illuminate\Support\Collection
+    {
+        return User::with('roles')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (User $u) => [
+                'id' => $u->id,
+                'name' => $u->name,
+                'email' => $u->email,
+                'email_verified_at' => $u->email_verified_at?->toDateTimeString(),
+                'is_active' => (bool) $u->is_active,
+                'roles' => $u->roles->map(fn ($r) => ['id' => $r->id, 'name' => $r->name])->values(),
+                'created_at' => $u->created_at->toDateTimeString(),
+                'updated_at' => $u->updated_at->toDateTimeString(),
+            ]);
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, array{id: int, name: string}>
+     */
+    private function rolesList(): \Illuminate\Support\Collection
+    {
+        return Role::orderBy('name')
+            ->get()
+            ->map(fn (Role $r) => ['id' => $r->id, 'name' => $r->name]);
     }
 
     public function updateBusiness(Request $request): RedirectResponse
@@ -203,5 +245,124 @@ class SettingsController extends Controller
         }
 
         return back();
+    }
+
+    /**
+     * Download a full, self-contained snapshot of the SQLite database.
+     *
+     * Uses `VACUUM INTO` so WAL changes are checkpointed into a single clean
+     * file — safe to copy onto another machine and restore.
+     */
+    public function downloadBackup(): BinaryFileResponse
+    {
+        $dir = storage_path('app/backups');
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        $timestamp = now()->format('Y-m-d_His');
+        $snapshot = $dir.DIRECTORY_SEPARATOR.'backup-'.$timestamp.'.sqlite';
+
+        // Remove a stale file from a previous failed run, if any.
+        if (is_file($snapshot)) {
+            @unlink($snapshot);
+        }
+
+        DB::statement('VACUUM INTO '."'".str_replace("'", "''", $snapshot)."'");
+
+        return response()
+            ->download($snapshot, 'backup-'.$timestamp.'.sqlite', [
+                'Content-Type' => 'application/x-sqlite3',
+            ])
+            ->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Restore the database from an uploaded backup file created by downloadBackup().
+     *
+     * The current database is swapped out (a `.pre-restore` safety copy is kept)
+     * and the user is signed out so they re-authenticate against the restored data.
+     */
+    public function restoreBackup(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'backup' => ['required', 'file', 'max:512000'], // up to 500 MB
+        ]);
+
+        $uploadedPath = $request->file('backup')->getRealPath();
+
+        // 1. Must be an actual SQLite database (magic header) …
+        $magic = file_get_contents($uploadedPath, false, null, 0, 16);
+        if ($magic !== "SQLite format 3\0") {
+            throw ValidationException::withMessages([
+                'backup' => 'This file is not a valid backup. Please choose a .sqlite backup file.',
+            ]);
+        }
+
+        // 2. … and must actually be a backup of THIS application.
+        $this->assertRestorableDatabase($uploadedPath);
+
+        $dbPath = config('database.connections.sqlite.database');
+
+        // 3. Release the live connection so the file lock is dropped (Windows).
+        DB::disconnect();
+
+        // 4. Keep a safety copy of the current database before overwriting it.
+        if (is_file($dbPath)) {
+            @copy($dbPath, $dbPath.'.pre-restore');
+        }
+
+        // 5. Drop the WAL/SHM sidecars — they belong to the old database.
+        foreach (['-wal', '-shm'] as $suffix) {
+            if (is_file($dbPath.$suffix)) {
+                @unlink($dbPath.$suffix);
+            }
+        }
+
+        // 6. Swap the uploaded snapshot into place.
+        if (! @copy($uploadedPath, $dbPath)) {
+            // Best effort restore of the original if the copy failed.
+            if (is_file($dbPath.'.pre-restore')) {
+                @copy($dbPath.'.pre-restore', $dbPath);
+            }
+
+            throw ValidationException::withMessages([
+                'backup' => 'Failed to write the restored database. Please try again.',
+            ]);
+        }
+
+        // 7. The session store lived in the database we just replaced — sign out
+        //    cleanly so the user logs back in against the restored data.
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect('/login')->with('status', 'Backup restored. Please sign in with the restored account.');
+    }
+
+    /**
+     * Verify an uploaded SQLite file looks like a backup of this application.
+     */
+    private function assertRestorableDatabase(string $path): void
+    {
+        try {
+            $pdo = new \PDO('sqlite:'.$path);
+            $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
+            $tables = $pdo->query("SELECT name FROM sqlite_master WHERE type = 'table'")
+                ->fetchAll(\PDO::FETCH_COLUMN);
+            $pdo = null;
+        } catch (\Throwable $e) {
+            throw ValidationException::withMessages([
+                'backup' => 'The backup file could not be read. It may be corrupted.',
+            ]);
+        }
+
+        foreach (['users', 'migrations'] as $required) {
+            if (! in_array($required, $tables, true)) {
+                throw ValidationException::withMessages([
+                    'backup' => 'This file does not look like a backup of this application.',
+                ]);
+            }
+        }
     }
 }

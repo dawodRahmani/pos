@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\BusinessSetting;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -35,7 +36,7 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        $business = \App\Models\BusinessSetting::current();
+        $business = BusinessSetting::current();
         $businessName = $business->business_name ?: config('app.name');
         $logoUrl = $business->logo_url;
 

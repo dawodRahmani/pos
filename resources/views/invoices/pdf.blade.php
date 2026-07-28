@@ -45,6 +45,9 @@
     <table class="header">
         <tr>
             <td>
+                @if($business->logoAbsolutePath())
+                    <img src="{{ $business->logoAbsolutePath() }}" alt="logo" style="max-height:56px; max-width:180px; margin-bottom:8px;">
+                @endif
                 <h1>{{ $business->business_name ?? 'Invoice' }}</h1>
                 @if($business->address)<div class="muted">{{ $business->address }}</div>@endif
                 @if($business->contact_number)<div class="muted">{{ $business->contact_number }}</div>@endif

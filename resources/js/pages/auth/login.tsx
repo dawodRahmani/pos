@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -20,8 +20,14 @@ const inputClass =
     'h-11 rounded-lg border-white/10 bg-[#0a2018] text-white placeholder:text-emerald-100/30 focus-visible:border-emerald-400 focus-visible:ring-emerald-500/25';
 
 export default function Login({ status, canResetPassword }: Props) {
+    const { name } = usePage<{ name?: string }>().props;
+    const businessName = name || 'account';
+
     return (
-        <AuthLayout title="Welcome Back!" description="Sign in to your account">
+        <AuthLayout
+            title="Welcome Back!"
+            description={`Sign in to your ${businessName}`}
+        >
             <Head title="Sign In" />
 
             {status && (

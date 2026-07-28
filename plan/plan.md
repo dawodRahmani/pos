@@ -3,9 +3,16 @@ info@autoedgeappearance.ca
 https://mail.hostinger.com/
 
 
+SMTP Host	smtp.hostinger.com
+SMTP Port	465
+Encryption	SSL
+SMTP Username	info@autoedgeappearance.ca
+SMTP Password	P~I#QAx8=xL
+From Name	AutoEdge Appearance
+From Email	info@autoedgeappearance.ca
 
 
-
+Report show a Graph 
 # Car Repair Shop — Invoicing & Management System
 
 Modeled on **NTI Invoicing** (ntihq.com), an automotive appearance-shop invoicing/light-ERP app.

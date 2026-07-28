@@ -25,3 +25,9 @@ Route::post('settings/mail/test', [SettingsController::class, 'testMail'])->name
 Route::get('settings/export/{type}', [SettingsController::class, 'exportData'])
     ->whereIn('type', ['clients', 'invoices'])
     ->name('settings.data.export');
+
+// Full database backup / restore — destructive, admins only.
+Route::middleware('permission:settings.manage')->group(function () {
+    Route::get('settings/backup', [SettingsController::class, 'downloadBackup'])->name('settings.backup');
+    Route::post('settings/restore', [SettingsController::class, 'restoreBackup'])->name('settings.restore');
+});
