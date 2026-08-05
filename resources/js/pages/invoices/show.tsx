@@ -113,7 +113,7 @@ export default function InvoiceShow({ invoice, business }: Props) {
                             <CardContent className="space-y-6 pt-6">
                                 <div className="flex items-start justify-between border-b pb-4">
                                     <div>
-                                        <h2 className="text-lg font-bold text-emerald-600">{business.business_name || 'Invoice'}</h2>
+                                        <h2 className="text-lg font-bold text-red-600">{business.business_name || 'Invoice'}</h2>
                                         {business.address && <p className="text-xs text-muted-foreground">{business.address}</p>}
                                         {business.contact_number && <p className="text-xs text-muted-foreground">{business.contact_number}</p>}
                                     </div>
@@ -167,7 +167,7 @@ export default function InvoiceShow({ invoice, business }: Props) {
                                 <div className="ml-auto w-full max-w-xs space-y-2 text-sm">
                                     <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span>{money(invoice.subtotal)}</span></div>
                                     <div className="flex justify-between"><span className="text-muted-foreground">Tax ({invoice.tax_rate}%)</span><span>{money(invoice.tax_amount)}</span></div>
-                                    <div className="flex justify-between border-t pt-2 text-base font-bold text-emerald-600"><span>Total</span><span>{money(invoice.total)}</span></div>
+                                    <div className="flex justify-between border-t pt-2 text-base font-bold text-red-600"><span>Total</span><span>{money(invoice.total)}</span></div>
                                     <div className="flex justify-between"><span className="text-muted-foreground">Paid</span><span>{money(invoice.amount_paid)}</span></div>
                                     <div className="flex justify-between font-semibold"><span>Balance Due</span><span>{money(invoice.balance)}</span></div>
                                 </div>

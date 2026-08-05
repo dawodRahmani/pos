@@ -185,7 +185,7 @@ class InvoiceController extends Controller
         return back()->with('success', 'Payment recorded.');
     }
 
-    public function pdf(Invoice $invoice)
+    public function pdf(Request $request, Invoice $invoice)
     {
         $invoice->load('items', 'payments', 'client');
 
@@ -194,6 +194,11 @@ class InvoiceController extends Controller
             'business' => BusinessSetting::current(),
             'paid' => (float) $invoice->payments->sum('amount'),
         ]);
+
+        // Inline stream (for in-browser print), otherwise force download.
+        if ($request->boolean('inline')) {
+            return $pdf->stream("{$invoice->invoice_number}.pdf");
+        }
 
         return $pdf->download("{$invoice->invoice_number}.pdf");
     }

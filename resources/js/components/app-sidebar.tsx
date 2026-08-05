@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import {
+    FileCheck2,
     FileText,
     LayoutGrid,
     Package,
@@ -28,6 +29,7 @@ import type { NavItem } from '@/types';
 const mainNavItems: NavItem[] = [
     { title: 'Dashboard', href: '/dashboard', icon: LayoutGrid },
     { title: 'Invoices', href: '/invoices', icon: FileText },
+    { title: 'Quotations', href: '/quotations', icon: FileCheck2 },
     { title: 'Clients', href: '/clients', icon: Users },
     { title: 'Inventory', href: '/inventory', icon: Package },
     { title: 'Expenses', href: '/expenses', icon: Wallet },

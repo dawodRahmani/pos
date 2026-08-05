@@ -29,7 +29,7 @@ export function InvoicePreview({ values, businessName = 'Your Business', clientL
         <div className="rounded-xl border bg-white p-6 text-sm text-gray-900 shadow-sm dark:bg-white">
             <div className="flex items-start justify-between border-b pb-4">
                 <div>
-                    <h2 className="text-xl font-bold text-emerald-600">{businessName}</h2>
+                    <h2 className="text-xl font-bold text-red-600">{businessName}</h2>
                     <p className="text-xs text-gray-500">INVOICE</p>
                 </div>
                 <div className="text-right">
@@ -84,7 +84,7 @@ export function InvoicePreview({ values, businessName = 'Your Business', clientL
             <div className="mt-4 ml-auto w-56 space-y-1 text-xs">
                 <div className="flex justify-between"><span className="text-gray-500">Subtotal</span><span>{money(totals.subtotal)}</span></div>
                 <div className="flex justify-between"><span className="text-gray-500">Tax ({values.tax_rate || 0}%)</span><span>{money(totals.taxAmount)}</span></div>
-                <div className="flex justify-between border-t border-emerald-500 pt-1 text-sm font-bold text-emerald-600">
+                <div className="flex justify-between border-t border-red-500 pt-1 text-sm font-bold text-red-600">
                     <span>Total</span><span>{money(totals.total)}</span>
                 </div>
             </div>

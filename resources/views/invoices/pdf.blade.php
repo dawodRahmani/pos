@@ -6,7 +6,7 @@
     <style>
         * { box-sizing: border-box; }
         body { font-family: DejaVu Sans, sans-serif; color: #1f2937; font-size: 12px; margin: 0; padding: 32px; }
-        h1 { margin: 0; font-size: 24px; color: #059669; }
+        h1 { margin: 0; font-size: 24px; color: #dc2626; }
         .muted { color: #6b7280; }
         .header { width: 100%; margin-bottom: 24px; }
         .header td { vertical-align: top; }
@@ -25,7 +25,7 @@
         .totals { width: 260px; margin-left: auto; margin-top: 12px; }
         .totals td { padding: 4px 8px; }
         .totals .num { text-align: right; }
-        .totals .grand td { font-weight: bold; font-size: 14px; border-top: 2px solid #059669; color: #059669; }
+        .totals .grand td { font-weight: bold; font-size: 14px; border-top: 2px solid #dc2626; color: #dc2626; }
         .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 10px; font-weight: bold; text-transform: uppercase; }
         .badge-paid { background: #dcfce7; color: #166534; }
         .badge-pending { background: #fef9c3; color: #854d0e; }

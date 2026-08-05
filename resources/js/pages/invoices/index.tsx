@@ -6,6 +6,7 @@ import {
     Mail,
     Pencil,
     Plus,
+    Printer,
     Search,
     Trash2,
 } from 'lucide-react';
@@ -111,6 +112,18 @@ return;
             onSuccess: () => toast.success('Invoice deleted.'),
             onFinish: () => setDeleting(null),
         });
+    };
+
+    const printInvoice = (invoice: InvoiceListRow) => {
+        const url = `${invoiceRoutes.pdf(invoice.id).url}?inline=1`;
+        const printWindow = window.open(url, '_blank');
+
+        if (!printWindow) {
+            toast.error('Please allow pop-ups to print the invoice.');
+            return;
+        }
+
+        printWindow.addEventListener('load', () => printWindow.print());
     };
 
     const emailInvoice = (invoice: InvoiceListRow) => {
@@ -232,6 +245,14 @@ return;
                                             >
                                                 <Download className="size-4" />
                                             </a>
+                                            <button
+                                                type="button"
+                                                title="Print"
+                                                onClick={() => printInvoice(invoice)}
+                                                className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+                                            >
+                                                <Printer className="size-4" />
+                                            </button>
                                             <button
                                                 type="button"
                                                 title="Email"

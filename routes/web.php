@@ -26,6 +26,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // ── Per-module route files (each owned by one Phase 1 agent) ──
     require __DIR__.'/modules/invoices.php';   // Agent A: Invoices
+    require __DIR__.'/modules/quotations.php'; // Quotations (mirrors Invoices)
     require __DIR__.'/modules/clients.php';    // Agent B: Clients + Email
     require __DIR__.'/modules/reports.php';    // Agent D: Reports
     require __DIR__.'/modules/settings.php';   // Agent D: Business Settings
